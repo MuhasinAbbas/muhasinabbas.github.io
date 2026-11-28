@@ -3721,7 +3721,7 @@ document.querySelectorAll(
 <style>
 /* TOUCH INTERACTION FOR SCRIPT PAGES */
 #script-page-image{
-    touch-action:pan-y;
+    touch-action:none;
 }
 #script-page-image.zoomed{
     touch-action:none;
@@ -3915,6 +3915,69 @@ touchScriptImage.addEventListener(
     "touchcancel",
     stopScriptTouchPan
 );
+
+/*=======================================================
+  TWO-FINGER PINCH TO ZOOM - SCRIPT WRITING
+=======================================================*/
+  
+let scriptPinching = false;
+let scriptPinchStartDistance = 0;
+let scriptPinchStartZoom = 1;
+function getPinchDistance(touches){
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+}
+
+/* START PINCH */
+scriptPageImage.addEventListener("touchstart", (e)=>{
+    if(e.touches.length === 2){
+        scriptPinching = true;
+        scriptPinchStartDistance =
+            getPinchDistance(e.touches);
+        scriptPinchStartZoom = scriptZoom;
+        e.preventDefault();
+        e.stopPropagation();
+    }
+}, {passive:false, capture:true});
+
+/* MOVE FINGERS TO ZOOM */
+scriptPageImage.addEventListener("touchmove", (e)=>{
+    if(!scriptPinching) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(e.touches.length === 2){
+        const currentDistance =
+            getPinchDistance(e.touches);
+        const scale =
+            currentDistance / scriptPinchStartDistance;
+        scriptZoom = Math.min(
+            3,
+            Math.max(1, scriptPinchStartZoom * scale)
+        );
+        if(scriptZoom === 1){
+            panX = 0;
+            panY = 0;
+        }
+        updateScriptZoom();
+    }
+}, {passive:false, capture:true});
+
+/* END PINCH */
+scriptPageImage.addEventListener("touchend", (e)=>{
+    if(scriptPinching){
+        e.preventDefault();
+        e.stopPropagation();
+        if(e.touches.length === 0){
+            scriptPinching = false;
+        }
+    }
+}, {passive:false, capture:true});
+
+/* CANCEL PINCH */
+scriptPageImage.addEventListener("touchcancel", ()=>{
+    scriptPinching = false;
+});
 </script>
 </body>
 </html>
