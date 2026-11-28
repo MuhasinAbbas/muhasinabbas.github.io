@@ -3717,5 +3717,204 @@ document.querySelectorAll(
     }
 }
 </style>
+
+<style>
+/* TOUCH INTERACTION FOR SCRIPT PAGES */
+#script-page-image{
+    touch-action:pan-y;
+}
+#script-page-image.zoomed{
+    touch-action:none;
+}
+</style>
+
+<script>
+
+/*=========================================================
+  UNIVERSAL TOUCH SWIPE NAVIGATION
+=========================================================*/
+
+function enableSwipeNavigation(
+    viewerId,
+    nextButtonId,
+    prevButtonId,
+    options = {}
+){
+    const viewer =
+        document.getElementById(viewerId);
+    const nextButton =
+        document.getElementById(nextButtonId);
+    const prevButton =
+        document.getElementById(prevButtonId);
+    if(!viewer || !nextButton || !prevButton){
+        return;
+    }
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+
+
+    /* START TOUCH */
+    viewer.addEventListener("touchstart",(e)=>{
+        if(e.touches.length !== 1){
+            tracking = false;
+            return;
+        }
+        if(e.target.closest("button")){
+            tracking = false;
+            return;
+        }
+        if(
+            options.ignoreWhenZoomed &&
+            typeof scriptZoom !== "undefined" &&
+            scriptZoom > 1
+        ){
+            tracking = false;
+            return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+    },{passive:true});
+
+    /* TRACK TOUCH MOVEMENT */
+    viewer.addEventListener("touchmove",(e)=>{
+        if(!tracking || e.touches.length !== 1){
+            return;
+        }
+        const differenceX =
+            e.touches[0].clientX - startX;
+        const differenceY =
+            e.touches[0].clientY - startY;
+        if(
+            Math.abs(differenceX) >
+            Math.abs(differenceY) &&
+            Math.abs(differenceX) > 10
+        ){
+            e.preventDefault();
+        }
+    },{passive:false});
+
+    /* FINISH TOUCH / DETECT SWIPE */
+    viewer.addEventListener("touchend",(e)=>{
+        if(!tracking){
+            return;
+        }
+        tracking = false;
+        if(
+            options.ignoreWhenZoomed &&
+            typeof scriptZoom !== "undefined" &&
+            scriptZoom > 1
+        ){
+            return;
+        }
+        const differenceX =
+            e.changedTouches[0].clientX - startX;
+        const differenceY =
+            e.changedTouches[0].clientY - startY;
+        if(
+            Math.abs(differenceX) < 50 ||
+            Math.abs(differenceX) <
+            Math.abs(differenceY) * 1.2
+        ){
+            return;
+        }
+        if(differenceX < 0){
+
+            /* SWIPE LEFT = NEXT */
+            nextButton.click();
+        }else{
+            /* SWIPE RIGHT = PREVIOUS */
+            prevButton.click();
+        }
+    },{passive:true});
+    viewer.addEventListener("touchcancel",()=>{
+        tracking = false;
+    });
+}
+
+/*=========================================================
+  ENABLE SWIPING FOR ALL PROJECT VIEWERS
+=========================================================*/
+
+/* PHOTOGRAPHY */
+enableSwipeNavigation(
+    "photo-viewer",
+    "next-photo",
+    "prev-photo"
+);
+
+/* GRAPHIC DESIGN */
+enableSwipeNavigation(
+    "graphic-viewer",
+    "next-graphic",
+    "prev-graphic"
+);
+
+/* MOTION GRAPHICS */
+enableSwipeNavigation(
+    "motion-viewer",
+    "next-motion",
+    "prev-motion"
+);
+
+/* VIDEO EDITING */
+enableSwipeNavigation(
+    "video-viewer",
+    "next-video",
+    "prev-video"
+);
+
+/* SCRIPT WRITING */
+enableSwipeNavigation(
+    "script-page-viewer",
+    "next-script-page",
+    "prev-script-page",
+    {ignoreWhenZoomed:true}
+);
+
+/*=========================================================
+  TOUCH PAN FOR ZOOMED SCRIPT PAGES
+=========================================================*/
+
+const touchScriptImage =
+    document.getElementById("script-page-image");
+touchScriptImage.addEventListener("touchstart",(e)=>{
+    if(scriptZoom <= 1 || e.touches.length !== 1){
+        return;
+    }
+    isDragging = true;
+    touchScriptImage.classList.add("dragging");
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+    startPanX = panX;
+    startPanY = panY;
+},{passive:true});
+touchScriptImage.addEventListener("touchmove",(e)=>{
+    if(!isDragging || scriptZoom <= 1){
+        return;
+    }
+    e.preventDefault();
+    panX =
+        startPanX +
+        (e.touches[0].clientX - dragStartX);
+    panY =
+        startPanY +
+        (e.touches[0].clientY - dragStartY);
+    updateScriptZoom();
+},{passive:false});
+function stopScriptTouchPan(){
+    isDragging = false;
+    touchScriptImage.classList.remove("dragging");
+}
+touchScriptImage.addEventListener(
+    "touchend",
+    stopScriptTouchPan
+);
+touchScriptImage.addEventListener(
+    "touchcancel",
+    stopScriptTouchPan
+);
+</script>
 </body>
 </html>
